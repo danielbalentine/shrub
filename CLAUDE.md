@@ -71,7 +71,7 @@ State of `src/shrub/_deidentify.py`:
 - `src/shrub/__init__.py` doesn't exist yet. `tags.py` imports via `src.shrub...`, which breaks once Shrub is installed as a package.
 
 v0 behavior in brief, with details in ENTRY_POINT.md:
-- Default is Basic Profile + Retain Safe Private + Retain UIDs. Under Retain UIDs, the 55 `U` rows become `K`.
+- Default is Basic Profile + Retain Safe Private + Retain UIDs. Under Retain UIDs, 53 of the 55 `U` rows become `K`. UID (0040,A124) and Digital Signature UID (0400,0100) stay `U`; v0 will replace them with a per-call UID map, not yet implemented (ENTRY_POINT.md).
 - An active Option column's value wins over the Basic Profile code. Otherwise the Basic Profile code applies, and a conditional code resolves to `chain[0]`.
 - Safe private tags (Table E.3.10-1) are kept and other private tags are removed. A Private Creator is kept only if an element in its block survives, which needs a pass after the walk.
 - The report is a dict keyed by action code. Each entry holds `path`, `tag` and `keyword`, never values.

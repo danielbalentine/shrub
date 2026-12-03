@@ -41,6 +41,10 @@ class ActionCode:
         dataset[tag].value = VR_DUMMY_VALUES.get(vr)
 
     def _dummy_items(self, sequence):
+        # TODO (decided 2026-12-03, ENTRY_POINT.md): private elements must
+        # not get dummy values. Inside a D Sequence they follow the normal
+        # private rules (safe kept, the rest removed, creator rule). Today
+        # this gives them, and their Private Creators, dummy values.
         # TODO (parked, ENTRY_POINT.md): VRs with no dummy value yet, such
         # as UI and the numeric VRs, get None, an empty value rather than a
         # non-zero length D value.
@@ -69,6 +73,11 @@ class ActionCode:
         raise NotImplementedError("needs VR-aware clean-value mapping")
 
     def _replace_uid(self, dataset, tag, vr):
+        # TODO (decided 2026-12-03, ENTRY_POINT.md): replace with a new
+        # generate_uid(), via an old-to-new map that lasts for one deidentify
+        # call. Needed for v0: UID (0040,A124) and Digital Signature UID
+        # (0400,0100) stay U even under Retain UIDs, and basic_profile.json
+        # has both, so deidentify raises here until this is done.
         raise NotImplementedError("needs per-run UID consistency cache")
 
     def as_str(self):

@@ -12,7 +12,9 @@ from src.shrub.tags import SafePrivateTag, StandardTag, TagList
 
 # v0 default Options (ENTRY_POINT.md, 2026-12-01 and 2026-12-03). TagList
 # swaps in an active Option's code over the Basic Profile code, so every
-# U row comes out as K. Wildcard rows are parked, so only StandardTags.
+# U row comes out as K, apart from the two rows with no Retain UIDs value.
+# TODO (decided 2026-12-03, ENTRY_POINT.md): add the three WildcardTags rows
+# once WildcardTag has an ActionCode and its own apply.
 _TAGLIST = TagList(["retain_safe_private_option", "retain_uids_option"])
 for _key, _value in BasicProfileTags.items():
     _TAGLIST.add_tag(StandardTag(_key, _value))
