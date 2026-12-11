@@ -12,6 +12,10 @@ PS3.15 Annex E, along with a selection of its standard Options.
 > process — it does not replace a broader process of determining context,
 > interpreting applicable regulations (HIPAA, GDPR, etc.), and assessing
 > re-identification risk. Always review output before release.
+
+## How to updated to the latest standard?
+
+Run bash `utils/generate_dicts.sh`, update `src/__version__.py`
  
 ## What it does
  
