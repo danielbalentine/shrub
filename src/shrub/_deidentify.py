@@ -91,4 +91,7 @@ def _private_creator(dataset, tag):
 
 def _record(report, action, path, element):
     """Add {"path", "tag", "keyword"} for `element` to report[action], never its value."""
-    raise NotImplementedError
+    if action not in report:
+        report[action] = []
+
+    report[action].append({"path": path, "tag": element.tag, "keyword": element.keyword})
