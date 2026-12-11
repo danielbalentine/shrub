@@ -43,7 +43,7 @@ class TestActionCodes:
 
     def test_replace_empty(self):
         """Test ActionCode.replace_empty
-        ActionCode "Z"
+        ActionCode "Z" (empty)
         """
 
         ds = self.create_dicom_file([ACCESSION_NUMBER])
@@ -64,7 +64,7 @@ class TestActionCodes:
 
     def test_replace_dummy(self):
         """Test ActionCode.replace_dummy
-        ActionCode "D"
+        ActionCode "D" (dummy)
         """
 
         ds = self.create_dicom_file([ACCESSION_NUMBER])
@@ -85,7 +85,7 @@ class TestActionCodes:
 
     def test_remove(self):
         """Test ActionCode.replace_dummy
-        ActionCode "X"
+        ActionCode "X" (remove)
         """
 
         ds = self.create_dicom_file([ACCESSION_NUMBER])
@@ -101,7 +101,7 @@ class TestActionCodes:
         print(ds)
 
     def test_remove_sequence(self):
-        """Test ActionCode 'X' correctly removes an SQ-VR tag and everything nested in it."""
+        """Test ActionCode 'X' (remove) correctly removes an SQ-VR tag and everything nested in it."""
 
         phi_item = Dataset()
         phi_item.PatientName = 'Doe^Jane^Marie'

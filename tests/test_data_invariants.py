@@ -15,9 +15,9 @@ from src.shrub._phi_dict import BasicProfileTags
 
 class TestBasicProfileActionCodes:
     def test_basic_profile_action_set_is_fully_enumerated(self):
-        """K and C are never a Basic Profile action -- confirmed empirically,
+        """K (keep) and C (clean) are never a Basic Profile action -- confirmed empirically,
         not assumed. If this breaks, _keep/_clean become reachable without
-        any mode enabled, and the "C is always mode-traceable via tag.modes"
+        any mode enabled, and the "C (clean) is always mode-traceable via tag.modes"
         design assumption breaks with it."""
         basic_profile_actions = {row[3] for row in BasicProfileTags.values()}
         assert basic_profile_actions == {
@@ -32,7 +32,7 @@ class TestBasicProfileActionCodes:
 
 class TestDActionVRCoverage:
     def test_d_action_vr_set_matches_audited_18(self):
-        """Per vr_dummy_values.py: 93 D-action tags exist, every one resolves
+        """Per vr_dummy_values.py: 93 D (dummy) tags exist, every one resolves
         to a real VR (zero misses), and they only ever use these 18 VRs.
         TODO: fill in real lookup against DicomDictionary once available here.
         """

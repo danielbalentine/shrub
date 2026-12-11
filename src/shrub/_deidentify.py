@@ -12,7 +12,8 @@ from src.shrub.tags import SafePrivateTag, StandardTag, TagList
 
 # v0 default Options (ENTRY_POINT.md, 2026-12-01 and 2026-12-03). TagList
 # swaps in an active Option's code over the Basic Profile code, so every
-# U row comes out as K, apart from the two rows with no Retain UIDs value.
+# U (new UID) row comes out as K (keep), apart from the two rows with no
+# Retain UIDs value.
 # TODO (decided 2026-12-03, ENTRY_POINT.md): add the three WildcardTags rows
 # once WildcardTag has an ActionCode and its own apply.
 _TAGLIST = TagList(["retain_safe_private_option", "retain_uids_option"])
@@ -31,8 +32,9 @@ _REMOVE = ActionCode("X")  # every other private tag
 Path = tuple[tuple[BaseTag, int], ...]
 
 # The callback gets the Dataset that holds the element, the element, and its
-# path. It returns False to stop the walk from recursing into that element
-# (used for D Sequences). Any other return value, including None, recurses.
+# path. It returns False to stop the walk from recursing into that element,
+# which it does for D (dummy) Sequences. Any other return value, including
+# None, recurses.
 Callback = Callable[[Dataset, DataElement, Path], bool | None]
 
 
@@ -50,13 +52,13 @@ def _walk(dataset: Dataset, callback: Callback, path: Path = ()) -> None:
         recurse = callback(dataset, element, path)
 
         # `tag in dataset` is needed because the callback may have deleted
-        # the element (action X). Recursing would then walk a Sequence that
+        # the element (X, remove). Recursing would then walk a Sequence that
         # is no longer in the output.
         if recurse is False or tag not in dataset:
             continue
 
-        # Read the element again: the callback may have replaced it
-        # (action Z swaps in a zero-item Sequence).
+        # Read the element again: the callback may have replaced it.
+        # Z (empty) swaps in a zero-item Sequence.
         element = dataset[tag]
         if element.VR == VR.SQ:
             for index, item in enumerate(element.value):
@@ -83,7 +85,7 @@ def _process(dataset: Dataset, element: DataElement, path: Path, report: dict) -
     """The `_walk` callback: find the action for one element, record it and
     apply it.
 
-    Returns what ActionCode.apply returns: False for a D Sequence, so
+    Returns what ActionCode.apply returns: False for a D (dummy) Sequence, so
     `_walk` doesn't recurse into it, otherwise None.
     """
     if element.tag.is_private:
@@ -96,8 +98,9 @@ def _process(dataset: Dataset, element: DataElement, path: Path, report: dict) -
     _record(report, standard_tag.action.chain[0], path, element)
     recurse = standard_tag.apply(dataset)
 
-    # A D Sequence: ActionCode has already D'd its contents, so _walk won't
-    # recurse. Record every element inside it, at every depth, as D.
+    # A D (dummy) Sequence: ActionCode has already given its contents dummy
+    # values, so _walk won't recurse. Record every element inside it, at
+    # every depth, as D (dummy).
     if recurse is False:
         _record_contents(report, "D", path, element)
     return recurse

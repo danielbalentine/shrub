@@ -4,13 +4,13 @@ vr_dummy_values.py
 Dummy values for the 'D' action code (replace with a non-zero length
 value that may be a dummy value, consistent with the VR).
  
-Covers only the VRs actually verified to appear on a D-action tag in
+Covers only the VRs actually verified to appear on a D (dummy) tag in
 Table E.1-1 -- cross-referenced against Part 6's Data Dictionary
-(Table 6-1, Tag -> VR), not every VR the standard defines. 93 D-action
+(Table 6-1, Tag -> VR), not every VR the standard defines. 93 D (dummy)
 tags exist; every one of them resolved to a real VR (zero misses), and
 they only ever use these 18. None of the plain numeric VRs (FL, FD, IS,
 DS, SL, SS, SV, UL, US, UV) or the other binary VRs (OD, OF, OL, OV, OW)
-appear on any D-action tag, so they're deliberately left out rather than
+appear on any D (dummy) tag, so they're deliberately left out rather than
 carried as unverified dead code.
 """
 
@@ -49,7 +49,7 @@ VR_EMPTY_VALUES = {
     'SQ': Sequence([]),
 }
 
-# these two VRs appear on D-action tags but cannot get a flat dummy value
+# these two VRs appear on D (dummy) tags but cannot get a flat dummy value
 # the same way -- each needs its own dedicated logic, not a lookup
 VR_NEEDS_SPECIAL_HANDLING = {
     'SQ': 'Sequence (5 D-action tags, e.g. Content Sequence, Flow Identifier Sequence) -- D means recurse into contents, not substitute a value',

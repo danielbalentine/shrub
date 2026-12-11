@@ -90,7 +90,7 @@ class TestCanaries:
         assert len(keys) == len(set(keys))
 
     def test_no_canary_equals_a_shrub_dummy_value(self, canaries):
-        """A canary that matched a value shrub writes for D would show up
+        """A canary that matched a value shrub writes for D (dummy) would show up
         as a false leak in the integration test."""
         dummies = {repr(v) for v in VR_DUMMY_VALUES.values()}
         for canary in canaries["canaries"]:

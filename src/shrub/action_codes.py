@@ -25,7 +25,7 @@ class ActionCode:
         """Apply chain[0] to dataset[tag].
 
         Returns False when the walker must not recurse into the element
-        (a D Sequence, whose contents this has already handled). Returns
+        (a D (dummy) Sequence, whose contents this has already handled). Returns
         None otherwise.
         """
         code = self.chain[0]
@@ -34,20 +34,20 @@ class ActionCode:
     def _replace_dummy(self, dataset, tag, vr):
         if vr == SQ:
             # PS3.15 §E.1.1: "the action is applicable to the Sequence and
-            # all of its contents". D every element at every depth, with no
-            # per-tag lookup; the structure stays.
+            # all of its contents". Every element at every depth gets D
+            # (dummy), with no per-tag lookup; the structure stays.
             self._dummy_items(dataset[tag].value)
             return False
         dataset[tag].value = VR_DUMMY_VALUES.get(vr)
 
     def _dummy_items(self, sequence):
         # TODO (decided 2026-12-03, ENTRY_POINT.md): private elements must
-        # not get dummy values. Inside a D Sequence they follow the normal
-        # private rules (safe kept, the rest removed, creator rule). Today
+        # not get dummy values. Inside a D (dummy) Sequence they follow the
+        # normal private rules (safe kept, the rest removed, creator rule). Today
         # this gives them, and their Private Creators, dummy values.
         # TODO (parked, ENTRY_POINT.md): VRs with no dummy value yet, such
         # as UI and the numeric VRs, get None, an empty value rather than a
-        # non-zero length D value.
+        # non-zero length D (dummy) value.
         for item in sequence:
             for element in item:
                 if element.VR == SQ:
@@ -76,8 +76,9 @@ class ActionCode:
         # TODO (decided 2026-12-03, ENTRY_POINT.md): replace with a new
         # generate_uid(), via an old-to-new map that lasts for one deidentify
         # call. Needed for v0: UID (0040,A124) and Digital Signature UID
-        # (0400,0100) stay U even under Retain UIDs, and basic_profile.json
-        # has both, so deidentify raises here until this is done.
+        # (0400,0100) stay U (new UID) even under Retain UIDs, and
+        # basic_profile.json has both, so deidentify raises here until this
+        # is done.
         raise NotImplementedError("needs per-run UID consistency cache")
 
     def as_str(self):
