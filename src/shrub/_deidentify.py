@@ -6,10 +6,15 @@ from src.shrub._safe_private_dict import SafePrivateTags
 from src.shrub.action_codes import ActionCode
 from src.shrub.tags import SafePrivateTag, StandardTag, TagList
 
-# v0 defaults: Basic Profile + Retain Safe Private + Retain UIDs
-_TAGLIST = TagList(["retain_safe_private_option", "retain_uids_option"])
+_SERIES_DESCRIPTION = 0x0008103E
+
+# v0 defaults: Basic Profile + Retain Safe Private + Retain UIDs + Clean Descriptors
+_TAGLIST = TagList(["retain_safe_private_option", "retain_uids_option", "clean_descriptors_option"])
 for _key, _value in BasicProfileTags.items():
-    _TAGLIST.add_tag(StandardTag(_key, _value))
+    _tag = StandardTag(_key, _value)
+    if _key == _SERIES_DESCRIPTION:
+        _tag.modes["clean_desc"] = "K"  # Shrub keeps it under Clean Descriptors
+    _TAGLIST.add_tag(_tag)
 
 _SAFE_PRIVATE_TAGS = [SafePrivateTag(key, value) for key, value in SafePrivateTags.items()]
 

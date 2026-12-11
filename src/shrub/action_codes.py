@@ -1,5 +1,9 @@
+import re
+
+from pydicom.multival import MultiValue
 from pydicom.sequence import Sequence
 
+from src.shrub._safe_words import SafeWords
 from src.shrub.vr_values import VR_DUMMY_VALUES, VR_EMPTY_VALUES
 
 SQ = "SQ"
@@ -55,7 +59,28 @@ class ActionCode:
         pass  # the walker recurses into a kept Sequence
 
     def _clean(self, dataset, tag, vr):
-        raise NotImplementedError("needs VR-aware clean-value mapping")
+        if vr == SQ:
+            return  # the walker recurses into a cleaned Sequence
+        if vr in ("DA", "DT", "TM"):
+            raise NotImplementedError("C (clean) on dates means shifting them")
+        if vr == "OB":
+            dataset[tag].value = VR_EMPTY_VALUES[vr]
+            return
+
+        value = dataset[tag].value
+        if isinstance(value, MultiValue):
+            cleaned = [self._clean_text(v) for v in value]
+            cleaned = [v for v in cleaned if v]
+        else:
+            cleaned = self._clean_text(value)
+
+        dataset[tag].value = cleaned if cleaned else VR_EMPTY_VALUES[vr]
+
+    def _clean_text(self, text):
+        """Keep only the tokens in SafeWords, uppercased and joined with spaces."""
+        # letters and digits with an optional trailing * (T2*), or a lone +
+        tokens = re.findall(r"[A-Z0-9]+\*?|\+", str(text).upper())
+        return " ".join(t for t in tokens if t in SafeWords)
 
     def _replace_uid(self, dataset, tag, vr):
         raise NotImplementedError("needs per-run UID consistency cache")

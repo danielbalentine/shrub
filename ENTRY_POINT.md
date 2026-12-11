@@ -27,8 +27,10 @@ Decisions about Shrub's public functions, made in grilling sessions with the use
 - A D (dummy) Sequence gets one entry for itself and one for every element inside it, each with its own path. (2026-12-03)
 
 **Defaults**
-- v0 applies the Basic Profile + Retain Safe Private + Retain UIDs. The Conformance Statement must name both Options. (2026-12-03)
+- v0 applies the Basic Profile + Retain Safe Private + Retain UIDs + Clean Descriptors. The Conformance Statement must name every Option. (2026-12-03, Clean Descriptors added 2026-12-11)
 - Retain Safe Private is on by default, so research data in private tags isn't silently lost. (2026-12-01)
+- Clean Descriptors is on by default, with Series Description (0008,103E) as K (keep), citing PS3.15 §E.3.5 Note 4. Shrub shouldn't silently delete Series Description; binning it is the lab's responsibility. Series Description is K only while Clean Descriptors is on. A user who turns the Option off gets the Basic Profile's X (remove). The canary test expects the Series Description canary to survive. (2026-12-11)
+- The Series Description K (keep) is set in `_deidentify.py` when the tag list is built, not in the generator, so `_phi_dict.py` stays a faithful copy of Table E.1-1. (2026-12-11)
 - Only Table E.3.10-1 counts as safe. Every other private element is removed. (2026-12-01)
 - A Private Creator is kept only if an element in its block survives in the same Dataset or Item, because orphan creators leak which vendor touched the file. (2026-12-03)
 - Retain UIDs is on by default. 53 of 55 U (new UID) rows become K (keep). UID (0040,A124) and Digital Signature UID (0400,0100) stay U and get a new UID from a map that lasts one `deidentify` call. (2026-12-03)
@@ -44,6 +46,15 @@ Decisions about Shrub's public functions, made in grilling sessions with the use
 - X (remove): delete the Sequence. Z (empty): replace it with a Sequence with no Items. (2026-11-20)
 - D (dummy): every public element inside, at every depth, gets a dummy value, with no per-tag lookup. This is Shrub's reading of §E.1.1 and goes in the Conformance Statement. (2026-11-20)
 - Private elements inside a D (dummy) Sequence are removed, safe-listed or not, with their Private Creators. The safe list judges elements alone, and D says the Sequence's contents are identifying together. (2026-12-11)
+
+**Cleaning (C)**
+- `_clean` keeps only words in `SafeWords` (`src/shrub/_safe_words.py`), a `{word: category}` dict maintained by hand. Built from the reviewed safe-word research plus MR/CT/XA/XR tokens from the RadLex Playbook. (2026-12-11)
+- Diagnostic words (TUMOR, METS, FRACTURE...) are kept. Clean Descriptors removes identity, not sensitivity; the IRB and data use agreement cover sensitivity. (2026-12-11)
+- Text values: tokens are letters and digits with an optional trailing `*`, or a lone `+`. Uppercase, keep tokens in `SafeWords`, join with spaces. `AX T1+C` becomes `AX T1 + C`. (2026-12-11)
+- If nothing survives, the element stays with an empty value. (2026-12-11)
+- Multi-valued elements: clean each value, drop the empty ones. (2026-12-11)
+- OB values are emptied: they can't be parsed. PS3.15 says the manner of cleaning goes in the Conformance Statement. (2026-12-11)
+- C on DA, DT or TM means shifting dates, not word filtering. `_clean` raises for them until date shifting exists. (2026-12-11)
 
 **Scope and edition**
 - v0 is the minimal path to the canary test: `basic_profile.json` in, no canary value survives. Everything else waits until it passes. (2026-12-03)

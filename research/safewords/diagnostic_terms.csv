@@ -1,0 +1,48 @@
+word,reason,source_url
+ABSCESS,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+AMNIOTICFLUID,pregnancy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+ANEURYSM,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+BREAST,mostly female; often cancer workup,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+CERVIX,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+CHOLANGIOCARCINOMA,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2026/07/Body-CT-Protocols.pdf
+CHOLESTEATOMA,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+DEMENTIA,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+DIEAP,procedure (breast reconstruction flap),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2026/07/Body-CT-Protocols.pdf
+DISSECTION,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+DOTATOC,PET tracer implies neuroendocrine tumor,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+ENDOMETRIUM,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+FES,PET tracer implies breast cancer,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+FETALHEART,pregnancy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+FLT,PET tracer implies oncology,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+FMISO,PET tracer implies tumor hypoxia study,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+GESTSAC,pregnancy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+GRAFT,device/procedure history,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2026/07/Body-CT-Protocols.pdf
+IMPLANT,device/procedure history,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+INFANT,age group,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+LEAK,finding (CSF leak),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+MAMMOGRAPHY,mostly female; screening,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_29.html
+MASS,diagnosis or finding,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+MET,diagnosis (metastasis),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+METS,diagnosis (metastases),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+MS,diagnosis (multiple sclerosis); also Siemens 'ms' units,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+ONCO,diagnosis (oncology),https://marketing.webassets.siemens-healthineers.com/7c27289490b774c4/7494aa896362/siemens-healthineers_mri_mri-acronyms_cross-vendor-comparison_v2.pdf
+OVARY,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+PE,diagnosis (pulmonary embolism protocol),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2026/07/Body-CT-Protocols.pdf
+PEDI,age group,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+PENIS,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+PIB,PET tracer implies dementia workup,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+PLACENTA,pregnancy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+PROSTATE,sex-specific anatomy; often cancer workup,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+PSMA,PET tracer implies prostate cancer,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_4021.html
+RADICULOPATHY,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+SCOLIOSIS,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+SCREENING,"implies screening program (e.g. lung cancer, smoker)",https://marketing.webassets.siemens-healthineers.com/7c27289490b774c4/7494aa896362/siemens-healthineers_mri_mri-acronyms_cross-vendor-comparison_v2.pdf
+SCROTUM,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+STENT,device/procedure history,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2026/07/Body-CT-Protocols.pdf
+SURGERY,procedure history,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+TESTIS,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+TETHERED,diagnosis (tethered cord),https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+TUMOR,diagnosis,https://geiselmed.dartmouth.edu/radiology/wp-content/uploads/sites/47/2021/09/Neuro_MRI_Protocols.pdf
+UTERUS,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+VAGINA,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
+VULVA,sex-specific anatomy,https://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html
