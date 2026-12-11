@@ -1,14 +1,4 @@
-"""
-Realistic building blocks for canary values in the generated test fixtures.
-
-generate_fixtures.py draws from these pools with a fixed seed to give every
-PHI tag a unique, realistic value. All institutions, towns and domains here
-are invented. Names are common surnames and given names paired at random,
-so no value describes a real person.
-
-Grow a pool if generate_fixtures.py reports that it ran out of unique
-values for a category.
-"""
+"""Made-up building blocks for fixture values. Grow a pool if generate_fixtures.py runs out."""
 
 SURNAMES = [
     "HOLLOWAY", "OKAFOR", "NAKAMURA", "BRENNAN", "SANTOS", "LINDQVIST",

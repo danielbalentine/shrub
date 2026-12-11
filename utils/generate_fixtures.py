@@ -1,44 +1,11 @@
 #!/usr/bin/env python
 """
-Generate the basic_profile canary fixture from the DICOM Standard.
+Generate tests/fixtures/basic_profile.json and basic_profile.canaries.json.
 
-Writes two files to tests/fixtures/:
-
-basic_profile.json
-    A DICOM JSON dataset (PS3.18 Annex F) holding every tag in
-    BasicProfileTags plus one instance of each WildcardTags entry. Every
-    value is realistic and dummy, drawn from utils/canary_pools.py with a
-    fixed seed, so the file is identical on every run.
-
-basic_profile.canaries.json
-    The recorded canary list. Each entry is a value the standard calls PHI,
-    its VR, and every path where the generator planted it. A test can look
-    each canary up by path before de-identification, and search for it
-    after.
-
-Sequences
----------
-Each Basic Profile SQ gets one item with one child. The child is a real
-child of that sequence in PS3.3 (Information Object Definitions). The
-generator reads the PS3.3 module tables, where ">" marks nesting, and
-resolves "Include Table ..." rows recursively with a cycle guard.
-
-  1. If a child is a Basic Profile tag, pick one. Its value is a canary.
-  2. Otherwise pick any real child. It gets a realistic value, but it is
-     not a canary, because shrub may legally keep it under a D (dummy) parent.
-  3. If PS3.3 gives no usable child, the item stays empty and the script
-     prints a warning.
-
-Values
-------
-Every canary is unique, and every value is checked against its VR's PS3.5
-format and length rules. The script raises on a duplicate or a format
-violation. Enumerated tags such as GPSLatitudeRef ("N" or "S") cannot be
-both realistic and unique, so they get a fixed real value from
-ENUMERATED_VALUES and are not canaries.
-
-Run order: generate_dicom_dict.py, then generate_phi_dict.py, then this
-script. It reads both generated dicts.
+The fixture holds every BasicProfileTags tag and one instance of each WildcardTags row,
+with made-up values from canary_pools.py and a fixed seed, so every run gives the same files.
+Each Basic Profile Sequence gets one Item with one child that PS3.3 allows inside it.
+Run generate_dicom_dict.py and generate_phi_dict.py first.
 """
 
 import argparse
@@ -73,31 +40,24 @@ CANARIES_FILENAME = FIXTURE_DIR / "basic_profile.canaries.json"
 # Changing the seed changes every value in the fixture.
 SEED = 20261119
 
-# tests/fixture_io.py copies SOPInstanceUID into the file meta as
-# MediaStorageSOPInstanceUID, the way real files do. The canary list
-# records that second path so a leak through the file meta is caught.
+# fixture_io.py copies SOPInstanceUID into the file meta, so the canary is recorded there too.
 SOP_INSTANCE_UID = 0x00080018
 MEDIA_STORAGE_SOP_INSTANCE_UID_PATH = "(0002,0003)"
 
-# Basic Profile tags in these groups cannot go in a file's main dataset,
-# so the fixture leaves them out. tests/test_fixtures.py lists the same
-# exclusion.
+# Basic Profile tags in these groups can't go in a dataset.
 NOT_IN_DATASET_GROUPS = {
     0x0000: "is a command group element that exists only in network messages, left out",
     0x0002: "is file meta, written by tests/fixture_io.py from SOPInstanceUID, left out",
 }
 
-# One concrete instance per WildcardTags key, in a non-base group (6002,
-# not 6000) so a matcher hard-coded to the base group fails. The VR comes
-# from RepeatersDictionary. "OB or OW" entries take the VR given here.
+# One instance per wildcard row, in group 6002 or 5002 so a matcher hard-coded to 6000 fails.
 WILDCARD_INSTANCES = {
     "60xx3000": (0x60023000, "60xx3000", "OW"),
     "60xx4000": (0x60024000, "60xx4000", None),
     "50xxxxxx": (0x50023000, "50xx3000", "OB"),
 }
 
-# Tags whose values come from a short enumerated list in the standard.
-# These get a fixed realistic value and are not canaries.
+# Tags with a short list of allowed values get a fixed value and aren't canaries.
 ENUMERATED_VALUES = {
     "PatientSex": "F",
     "PatientSexNeutered": "UNALTERED",
@@ -139,10 +99,6 @@ INT_RANGES = {
 }
 
 
-########################
-# shared generator setup
-########################
-
 def _fetch_xml(source: str) -> ET.Element:
     if source.startswith("http://") or source.startswith("https://"):
         handle = urllib2.urlopen(source)
@@ -152,8 +108,7 @@ def _fetch_xml(source: str) -> ET.Element:
 
 
 def load_module(path: Path, name: str):
-    """Load a module by file path. This script runs standalone from utils/,
-    where `src.shrub` isn't importable."""
+    """Load a module by file path, since `src.shrub` isn't importable from utils/."""
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -174,21 +129,13 @@ def format_tag(tag: int) -> str:
     return f"({tag >> 16:04X},{tag & 0xFFFF:04X})"
 
 
-################
-# PS3.3 parsing
-################
-
 TAG_RE = re.compile(r"\(([0-9A-Fa-f]{4}),([0-9A-Fa-f]{4})\)")
 
 
 def index_tables(root: ET.Element) -> dict[str, list[tuple]]:
-    """Index every PS3.3 table by its xml:id.
+    """Map each PS3.3 table's xml:id to its rows as (depth, tag, include_id).
 
-    Each row becomes (depth, tag, include_id). depth is the number of
-    leading ">" in the first cell. An attribute row has a tag and no
-    include_id. An "Include Table ..." row has no tag and the xml:id of the
-    table it includes. Rows with neither (headings, wildcard tags) are
-    dropped.
+    depth is the number of leading ">". Attribute rows have a tag, Include rows an include_id.
     """
     tables = {}
     for table in root.iter(f"{{{NS}}}table"):
@@ -219,14 +166,7 @@ def index_tables(root: ET.Element) -> dict[str, list[tuple]]:
 
 
 def expand_table(tables: dict, table_id: str, _stack: frozenset = frozenset()) -> list[tuple[int, int]]:
-    """Flatten one table into (depth, tag) rows with every Include resolved.
-
-    An Include row at depth d splices in the included table's rows, with
-    each of their depths shifted by d. Included tables can include others,
-    so this recurses. _stack holds the tables currently being expanded. A
-    table that includes itself, directly or through others, is skipped the
-    second time instead of recursing forever.
-    """
+    """Flatten one table into (depth, tag) rows, resolving Includes. _stack stops include cycles."""
     if table_id in _stack or table_id not in tables:
         return []
     stack = _stack | {table_id}
@@ -241,12 +181,7 @@ def expand_table(tables: dict, table_id: str, _stack: frozenset = frozenset()) -
 
 
 def sequence_children(tables: dict, sequences: set[int]) -> dict[int, set[int]]:
-    """For each tag in `sequences`, the tags PS3.3 places directly inside
-    its items, combined across every table the sequence appears in.
-
-    The direct children of a sequence at depth d are the rows that follow
-    it at depth d + 1, up to the next row at depth d or less.
-    """
+    """Map each Sequence tag to the tags PS3.3 puts directly inside its Items, across all tables."""
     children = {}
     for table_id in tables:
         flat = expand_table(tables, table_id)
@@ -262,21 +197,14 @@ def sequence_children(tables: dict, sequences: set[int]) -> dict[int, set[int]]:
     return children
 
 
-################
-# canary values
-################
-
 def value_count(vm: str) -> int:
-    """How many values to write for a VM. A fixed VM ("3") needs exactly
-    that many. A range ("1-n", "2-2n") takes its minimum."""
+    """How many values to write for a VM: "3" gives 3, a range like "1-n" gives its minimum."""
     match = re.match(r"\d+", vm)
     return int(match.group()) if match else 1
 
 
 class ValueFactory:
-    """Draws realistic values with a fixed seed. Every value it hands out
-    is unique. A draw that repeats an earlier value is drawn again, and a
-    category that keeps repeating raises instead of writing a duplicate."""
+    """Draws realistic values with a fixed seed. Every value it hands out is unique."""
 
     MAX_TRIES = 500
 
@@ -296,7 +224,6 @@ class ValueFactory:
             f"ran out of unique values for {label}. Grow its pool in {POOLS_FILENAME.name}."
         )
 
-    # building blocks
     def person(self) -> str:
         p, r = self.pools, self.rng
         return f"{r.choice(p.SURNAMES)}^{r.choice(p.GIVEN_NAMES)}^{r.choice(p.MIDDLE_NAMES)}"
@@ -334,8 +261,7 @@ class ValueFactory:
         return f"{r.randint(0, 23):02d}{r.randint(0, 59):02d}{r.randint(0, 59):02d}"
 
     def text_for(self, vr: str, keyword: str) -> str:
-        """A realistic string for a text VR, chosen by what the keyword
-        says the attribute holds."""
+        """A realistic string for a text VR, chosen by the keyword."""
         p, r = self.pools, self.rng
         max_length = TEXT_MAX_LENGTH.get(vr) or 64
         if vr == "AE":
@@ -377,7 +303,7 @@ class ValueFactory:
         return f"{r.choice(p.TOWNS)} {kind}"
 
     def one_value(self, vr: str, keyword: str) -> object:
-        """One realistic value for a VR, before any uniqueness check."""
+        """One realistic value for a VR."""
         p, r = self.pools, self.rng
         if vr == "PN":
             return self.person()
@@ -414,8 +340,7 @@ class ValueFactory:
         raise ValueError(f"no value rule for VR {vr}")
 
     def values(self, vr: str, vm: str, keyword: str, label: str) -> list:
-        """The value list for one element. Each value is unique across the
-        whole fixture."""
+        """The value list for one element, unique across the fixture."""
         if vr in BINARY_VRS:
             return [self.unique(label, lambda: self.one_value(vr, keyword))]
         return [
@@ -424,16 +349,12 @@ class ValueFactory:
         ]
 
 
-#####################
-# PS3.5 VR validation
-#####################
-
 UID_RE = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))*$")
 DS_RE = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
 
 
 def validate(vr: str, value: object) -> None:
-    """Raise ValueError if one value breaks its VR's PS3.5 Section 6.2 rule."""
+    """Raise ValueError if a value breaks its VR's format rules (PS3.5 §6.2)."""
 
     def fail(reason: str):
         raise ValueError(f"{vr} value {value!r} {reason}")
@@ -500,10 +421,6 @@ def validate(vr: str, value: object) -> None:
             fail(f"is longer than {max_length} characters")
 
 
-###################
-# DICOM JSON output
-###################
-
 def element_json(vr: str, values: list) -> dict:
     """One element in DICOM JSON form (PS3.18 Annex F)."""
     if vr == "PN":
@@ -554,9 +471,7 @@ class FixtureBuilder:
 
 
 def choose_child(builder: FixtureBuilder, candidates: set[int]) -> int | None:
-    """Rule 1: a Basic Profile child if one exists. Rule 2: any real child.
-    Children that are themselves sequences, or that have a VR the factory
-    has no rule for, are skipped, since this fixture nests one level."""
+    """Pick a Basic Profile child if there is one, otherwise any child. Skips nested Sequences."""
     usable = sorted(
         c for c in candidates
         if c in builder.dicom_dict and builder.vr_of(c) in SUPPORTED_VRS
@@ -564,17 +479,6 @@ def choose_child(builder: FixtureBuilder, candidates: set[int]) -> int | None:
     phi = [c for c in usable if c in builder.basic_profile]
     pool = phi or usable
     return builder.factory.rng.choice(pool) if pool else None
-
-
-def check_unique(canaries: list[dict]) -> None:
-    """Raise if two canaries share a value. ValueFactory already redraws
-    repeats, so a failure here means a bug in this script."""
-    seen = {}
-    for canary in canaries:
-        key = json.dumps(canary.get("value", canary.get("value_base64")))
-        if key in seen:
-            raise ValueError(f"duplicate canary {key} at {seen[key]} and {canary['paths']}")
-        seen[key] = canary["paths"]
 
 
 def setup_argparse():
@@ -654,8 +558,6 @@ if __name__ == "__main__":
         dataset[f"{instance_tag:08X}"] = builder.plant(
             instance_tag, vr, vm, keyword, format_tag(instance_tag), is_canary=True
         )
-
-    check_unique(builder.canaries)
 
     FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
     with open(FIXTURE_FILENAME, "w") as f:
