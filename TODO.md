@@ -6,7 +6,7 @@ Decisions behind these items are in [ENTRY_POINT.md](ENTRY_POINT.md).
 - [ ] `_record`: add one report entry per element (`_deidentify.py`)
 - [ ] Private Creator pass after the walk: remove creators whose block is empty (`_deidentify.py`)
 - [ ] `_replace_uid`: new UID from an old-to-new map that lasts one `deidentify` call (`action_codes.py`)
-- [ ] Wildcard rows: make `WildcardTag.action` an `ActionCode`, give it an `apply`, add the rows to `_TAGLIST` (`tags.py`, `_deidentify.py`)
+- [ ] Wildcard rows: make `WildcardTag.action` an `ActionCode`, give it an `apply`, add the rows to `_TAGLIST` (`tags.py`, `_deidentify.py`). `_record` must then look up their keywords in `RepeatersDictionary`
 - [ ] Inside a D (dummy) Sequence, remove private elements and Private Creators (`action_codes.py`)
 - [ ] Add `src/shrub/__init__.py` and switch imports from `src.shrub` to the package
 - [ ] Canary test: run `basic_profile.json` through `deidentify`, no canary value survives except on U (new UID) rows

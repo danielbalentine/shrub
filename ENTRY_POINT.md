@@ -52,6 +52,7 @@ Decisions about Shrub's public functions, made in grilling sessions with the use
 - Diagnostic words (TUMOR, METS, FRACTURE...) are kept. Clean Descriptors removes identity, not sensitivity; the IRB and data use agreement cover sensitivity. (2026-12-11)
 - Text values: tokens are letters and digits with an optional trailing `*`, or a lone `+`. Uppercase, keep tokens in `SafeWords`, join with spaces. `AX T1+C` becomes `AX T1 + C`. (2026-12-11)
 - If nothing survives, the element stays with an empty value. (2026-12-11)
+- Cleaned values are not trimmed to their VR's maximum length. Spacing around `+` and `*` can push a crowded SH value past 16 characters; pydicom warns on write. (2026-12-11)
 - Multi-valued elements: clean each value, drop the empty ones. (2026-12-11)
 - OB values are emptied: they can't be parsed. PS3.15 says the manner of cleaning goes in the Conformance Statement. (2026-12-11)
 - C on DA, DT or TM means shifting dates, not word filtering. `_clean` raises for them until date shifting exists. (2026-12-11)
