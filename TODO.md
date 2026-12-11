@@ -3,7 +3,7 @@
 Decisions behind these items are in [ENTRY_POINT.md](ENTRY_POINT.md).
 
 ## v0 (canary test)
-- [ ] `_record`: add one report entry per element (`_deidentify.py`)
+- [x] `_record`: add one report entry per element (`_deidentify.py`)
 - [ ] Private Creator pass after the walk: remove creators whose block is empty (`_deidentify.py`)
 - [ ] `_replace_uid`: new UID from an old-to-new map that lasts one `deidentify` call (`action_codes.py`)
 - [ ] Wildcard rows: make `WildcardTag.action` an `ActionCode`, give it an `apply`, add the rows to `_TAGLIST` (`tags.py`, `_deidentify.py`)
