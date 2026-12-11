@@ -1,6 +1,6 @@
 {
   "generator": "utils/generate_fixtures.py",
-  "edition": "2026d",
+  "edition": "2026e",
   "seed": 20261119,
   "canaries": [
     {
