@@ -20,24 +20,25 @@ _REMOVE = ActionCode("X")
 def deidentify(ds: Dataset) -> dict:
     """De-identify `ds` in place and return a report of what was done."""
     report = {}
-    _walk(ds, (), report)
+    _walk(ds, lambda dataset, element, path: _process(dataset, element, path, report))
     return report
 
 
-def _walk(dataset, path, report):
-    """Process every element of `dataset`, then recurse into the Sequences that remain.
+def _walk(dataset, callback, path=()):
+    """Call `callback(dataset, element, path)` on every element, depth first.
 
+    The callback returns False to stop recursion into that element.
     `path` holds one (sequence tag, item index) pair per level above `dataset`.
     """
-    for tag in sorted(dataset.keys()):  # a copy, because processing can delete elements
+    for tag in sorted(dataset.keys()):  # a copy, because the callback can delete elements
         element = dataset[tag]
-        recurse = _process(dataset, element, path, report)
+        recurse = callback(dataset, element, path)
 
         if recurse is False or tag not in dataset:
             continue
         if element.VR == "SQ":
             for index, item in enumerate(element.value):
-                _walk(item, path + ((tag, index),), report)
+                _walk(item, callback, path + ((tag, index),))
 
 
 def _process(dataset, element, path, report):
@@ -59,11 +60,11 @@ def _process(dataset, element, path, report):
 def _record_dummy_contents(report, path, sequence):
     """Record every element inside a D (dummy) Sequence, at every depth."""
     for index, item in enumerate(sequence.value):
-        item_path = path + ((sequence.tag, index),)
-        for element in item:
-            _record(report, "D", item_path, element)
-            if element.VR == "SQ":
-                _record_dummy_contents(report, item_path, element)
+        _walk(
+            item,
+            lambda dataset, element, item_path: _record(report, "D", item_path, element),
+            path + ((sequence.tag, index),),
+        )
 
 
 def _process_private(dataset, element, path, report):
