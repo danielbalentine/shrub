@@ -17,7 +17,7 @@ The `_*.py` dicts in `src/shrub/` are generated. Never hand-edit them. Change th
 | `utils/generate_phi_dict.py` | PS3.15 Table E.1-1 | `_phi_dict.py`: `BasicProfileTags`, `WildcardTags` |
 | `utils/generate_phi_dict.py` | PS3.15 Table E.3.10-1 | `_safe_private_dict.py`: `SafePrivateTags` |
 
-- The scripts fetch the XML from `dicom.nema.org/.../current` and never save it. `--local` reads a local copy.
+- The scripts fetch the XML from `dicom.nema.org/.../current` and never save it.
 - They warn if the XML's edition differs from `__dicom_version__`. Bump `_version.py` by hand after regenerating and passing the tests.
 - Run `generate_dicom_dict.py` first, because `generate_phi_dict.py` checks its tags against `_dicom_dict.py`.
 - After regenerating, run `tests/test_data_invariants.py`.

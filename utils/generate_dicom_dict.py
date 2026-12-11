@@ -8,7 +8,6 @@ RepeatersDictionary: the same for repeating groups, keyed by string, e.g. "50xx0
 Adapted from pydicom's generate_dicom_dict.py, based on Rickard Holmberg's docbook_to_dict2013.py.
 """
 
-import argparse
 import importlib.util
 import itertools
 import os
@@ -95,45 +94,17 @@ def parse_docbook_table(book_root, caption):
             ]
 
 
-def setup_argparse():
-    parser = argparse.ArgumentParser(
-        description=(
-            "Generate a new _dicom_dict.py file from Parts 6 and 7 of the "
-            "DICOM Standard"
-        ),
-        usage="generate_dicom_dict.py [options]",
-    )
-
-    opts = parser.add_argument_group("Options")
-    opts.add_argument(
-        "--local",
-        help=(
-            "The path to the directory containing the XML files (used instead "
-            "of downloading them)"
-        ),
-        type=str,
-    )
-
-    return parser.parse_args()
-
-
 if __name__ == "__main__":
-    args = setup_argparse()
     attrs = []
 
-    if args.local:
-        local_dir = Path(args.local)
-        part_06 = (local_dir / "part06.xml").resolve(strict=True)
-        part_07 = (local_dir / "part07.xml").resolve(strict=True)
-    else:
-        url = "https://dicom.nema.org/medical/dicom/current/source/docbook"
-        url_06 = f"{url}/part06/part06.xml"
-        url_07 = f"{url}/part07/part07.xml"
-        print(f"Downloading '{url_06}'")
-        part_06 = urllib2.urlopen(url_06)
-        print(f"Downloading '{url_07}'")
-        part_07 = urllib2.urlopen(url_07)
-        print("Downloads complete, processing...")
+    url = "https://dicom.nema.org/medical/dicom/current/source/docbook"
+    url_06 = f"{url}/part06/part06.xml"
+    url_07 = f"{url}/part07/part07.xml"
+    print(f"Downloading '{url_06}'")
+    part_06 = urllib2.urlopen(url_06)
+    print(f"Downloading '{url_07}'")
+    part_07 = urllib2.urlopen(url_07)
+    print("Downloads complete, processing...")
 
     # The public and repeating group elements - Part 6
     tree = ET.parse(part_06)

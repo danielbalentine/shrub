@@ -7,7 +7,6 @@ WildcardTags: the Table E.1-1 rows with "x" in the tag, keyed by string, e.g. "5
 SafePrivateTags: Table E.3.10-1 rows, keyed by (tag, Private Creator), since vendors reuse tags.
 """
 
-import argparse
 import importlib.util
 import re
 from pathlib import Path
@@ -36,11 +35,8 @@ SAFE_PRIVATE_KEYS = ["tag", "private_creator", "vr", "vm", "meaning"]
 VALUE_COLUMNS = [key for key in BASIC_PROFILE_KEYS if key != "tag"]
 
 
-def _fetch_xml(source: str) -> ET.Element:
-    if source.startswith("http://") or source.startswith("https://"):
-        handle = urllib2.urlopen(source)
-    else:
-        handle = open(source, "rb")
+def _fetch_xml(url: str) -> ET.Element:
+    handle = urllib2.urlopen(url)
     tree = ET.parse(handle)
     return tree.getroot()
 
@@ -162,26 +158,9 @@ def check_against_dicom_dict(phi_dict_path: Path, dicom_dict_path: Path) -> None
         print(f"  missing: {tag}")
 
 
-def setup_argparse():
-    parser = argparse.ArgumentParser(
-        description="Generate a new _phi_dict.py file from Part 15 of the DICOM Standard",
-        usage="generate_phi_dict.py [options]",
-    )
-    opts = parser.add_argument_group("Options")
-    opts.add_argument(
-        "--local",
-        help="Path to a local part15.xml (used instead of downloading it)",
-        type=str,
-    )
-    return parser.parse_args()
-
-
 if __name__ == "__main__":
-    args = setup_argparse()
-    source = args.local if args.local else PART15_URL
-
-    print(f"Reading '{source}'")
-    root = _fetch_xml(source)
+    print(f"Reading '{PART15_URL}'")
+    root = _fetch_xml(PART15_URL)
 
     edition = read_edition(root)
     lib_version = load_module(SHRUB_VERSION_FILENAME, "_shrub_version").__dicom_version__

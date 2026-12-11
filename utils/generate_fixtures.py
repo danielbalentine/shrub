@@ -8,7 +8,6 @@ Each Basic Profile Sequence gets one Item with one child that PS3.3 allows insid
 Run generate_dicom_dict.py and generate_phi_dict.py first.
 """
 
-import argparse
 import base64
 import datetime
 import importlib.util
@@ -99,11 +98,8 @@ INT_RANGES = {
 }
 
 
-def _fetch_xml(source: str) -> ET.Element:
-    if source.startswith("http://") or source.startswith("https://"):
-        handle = urllib2.urlopen(source)
-    else:
-        handle = open(source, "rb")
+def _fetch_xml(url: str) -> ET.Element:
+    handle = urllib2.urlopen(url)
     return ET.parse(handle).getroot()
 
 
@@ -481,26 +477,9 @@ def choose_child(builder: FixtureBuilder, candidates: set[int]) -> int | None:
     return builder.factory.rng.choice(pool) if pool else None
 
 
-def setup_argparse():
-    parser = argparse.ArgumentParser(
-        description="Generate tests/fixtures/basic_profile.json from PS3.3 and the generated dicts",
-        usage="generate_fixtures.py [options]",
-    )
-    opts = parser.add_argument_group("Options")
-    opts.add_argument(
-        "--local",
-        help="Path to a local part03.xml (used instead of downloading it)",
-        type=str,
-    )
-    return parser.parse_args()
-
-
 if __name__ == "__main__":
-    args = setup_argparse()
-    source = args.local if args.local else PART03_URL
-
-    print(f"Reading '{source}'")
-    root = _fetch_xml(source)
+    print(f"Reading '{PART03_URL}'")
+    root = _fetch_xml(PART03_URL)
 
     edition = read_edition(root)
     lib_version = load_module(SHRUB_VERSION_FILENAME, "_shrub_version").__dicom_version__
