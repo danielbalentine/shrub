@@ -1,6 +1,7 @@
 from pydicom.dataset import Dataset
 from pydicom.tag import Tag
 
+from src.shrub._dicom_dict import DicomDictionary
 from src.shrub._phi_dict import BasicProfileTags
 from src.shrub._safe_private_dict import SafePrivateTags
 from src.shrub.action_codes import ActionCode
@@ -94,4 +95,6 @@ def _record(report, action, path, element):
     if action not in report:
         report[action] = []
 
-    report[action].append({"path": path, "tag": element.tag, "keyword": element.keyword})
+    entry = DicomDictionary.get(element.tag)  # Shrub's edition, not pydicom's
+    keyword = entry[4] if entry else ""
+    report[action].append({"path": path, "tag": element.tag, "keyword": keyword})
