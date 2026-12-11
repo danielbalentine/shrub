@@ -1,11 +1,4 @@
-"""
-Sanity tests for the generated basic_profile fixture.
-
-These check the fixture, not shrub. A fixture that silently lost tags, or
-whose canaries never got planted, would let the later integration test
-pass for the wrong reason. If one of these fails, rerun
-utils/generate_fixtures.py, or fix the generator.
-"""
+"""Checks on the basic_profile fixture itself, so the canary test can't pass for the wrong reason."""
 
 import base64
 
@@ -45,9 +38,7 @@ def wildcard_matches(pattern: str, tag: int) -> bool:
     return all(p == "x" or p == t for p, t in zip(pattern.lower(), f"{tag:08x}"))
 
 
-# Basic Profile tags a file's main dataset cannot hold. Group 0000 is the
-# command group, used only in network messages. (0002,0003) is file meta,
-# which fixture_io.write_dcm fills from SOPInstanceUID.
+# Basic Profile tags a dataset can't hold: group 0000 (network commands) and file meta (0002,0003).
 NOT_IN_DATASET = {0x00001000, 0x00001001, 0x00020003}
 
 
@@ -60,8 +51,7 @@ class TestCoverage:
         assert not missing
 
     def test_excluded_tags_are_only_command_and_file_meta_groups(self):
-        """If a new edition adds another group 0000 or 0002 tag, this fails
-        so someone decides how the fixture handles it."""
+        """Fails if a new edition adds a group 0000 or 0002 tag."""
         assert {tag for tag in BasicProfileTags if tag >> 16 in (0x0000, 0x0002)} == NOT_IN_DATASET
 
     def test_one_instance_per_wildcard_outside_the_base_group(self, json_ds):
@@ -90,8 +80,7 @@ class TestCanaries:
         assert len(keys) == len(set(keys))
 
     def test_no_canary_equals_a_shrub_dummy_value(self, canaries):
-        """A canary that matched a value shrub writes for D (dummy) would show up
-        as a false leak in the integration test."""
+        """A canary equal to a D (dummy) value would look like a leak."""
         dummies = {repr(v) for v in VR_DUMMY_VALUES.values()}
         for canary in canaries["canaries"]:
             if "value_base64" in canary:

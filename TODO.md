@@ -19,7 +19,6 @@ Decisions behind these items are in [ENTRY_POINT.md](ENTRY_POINT.md).
 - [ ] Add each tag's keyword from `part06.xml` to the dicts
 - [ ] Check the lab's diffusion tags against the safe private list
 - [ ] Strip "(see Note 11)" from the Icon Image Sequence name in `_phi_dict.py` (generator)
-- [ ] Test that every D (dummy) tag's VR has a dummy value (`test_data_invariants.py`)
 - [ ] Deep nesting fixture: several Items per Sequence, Sequences inside Sequences
 - [ ] Random DICOM generator from PS3.5 rules
 - [ ] Property tests with hypothesis: no canary survives, running twice changes nothing, one UID maps to one UID

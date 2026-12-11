@@ -1,10 +1,4 @@
-"""
-Unit tests for the PS3.3 Include resolver in utils/generate_fixtures.py.
-
-Each test builds a small DocBook document in the shape PS3.3 uses: module
-tables whose first cell marks nesting with ">", and "Include Table ..."
-rows that point at another table by xml:id.
-"""
+"""Tests for the PS3.3 module-table and Include resolver in utils/generate_fixtures.py."""
 
 import importlib.util
 import xml.etree.ElementTree as ET
