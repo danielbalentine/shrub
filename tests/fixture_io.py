@@ -1,12 +1,4 @@
-"""
-Load the generated JSON fixtures and write them out as .dcm files.
-
-utils/generate_fixtures.py writes the fixtures as DICOM JSON. This module
-turns them into pydicom datasets and .dcm files at test time, so no .dcm
-file is ever committed. It also resolves the canary paths recorded in
-*.canaries.json, so sanity tests and the later integration test check
-canaries the same way.
-"""
+"""Load the JSON fixtures, write them as .dcm files, and find canaries in them."""
 
 import base64
 import json
@@ -37,14 +29,7 @@ def load_canaries(name: str) -> dict:
 
 
 def write_dcm(ds: Dataset, path: Path) -> Path:
-    """Write `ds` to `path` as a DICOM file and return the path.
-
-    DICOM JSON has no file meta header (group 0002), so this builds one:
-    Explicit VR Little Endian, Secondary Capture as the SOP class, and
-    MediaStorageSOPInstanceUID copied from SOPInstanceUID the way real
-    files carry it. The fixture's SOPInstanceUID is a canary, so its copy
-    in the header is a second place a leak can happen.
-    """
+    """Write `ds` to `path` as a DICOM file, with a file meta header built from it."""
     if "SOPClassUID" not in ds:
         ds.SOPClassUID = SecondaryCaptureImageStorage
 
@@ -59,16 +44,13 @@ def write_dcm(ds: Dataset, path: Path) -> Path:
 
 
 def fixture_dcm(name: str, directory: Path) -> Dataset:
-    """Load a JSON fixture, write it to `directory` as <name>.dcm, and read
-    it back, so tests see what a real file on disk contains."""
+    """Load a JSON fixture, write it to `directory` as <name>.dcm, and read it back."""
     path = write_dcm(load_fixture(name), directory / f"{name}.dcm")
     return dcmread(path)
 
 
 def resolve_path(ds: Dataset, path: str) -> DataElement | None:
-    """Follow a canary path such as "(0040,A073)[0](0040,A030)" and return
-    the element there, or None if any step is missing. A path that starts
-    in group 0002 is looked up in the file meta header."""
+    """Return the element at a canary path such as "(0040,A073)[0](0040,A030)", or None."""
     steps = PATH_STEP_RE.findall(path)
     if "".join(f"({g},{e})" + (f"[{i}]" if i else "") for g, e, i in steps) != path:
         raise ValueError(f"malformed canary path {path!r}")

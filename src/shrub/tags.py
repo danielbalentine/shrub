@@ -1,19 +1,7 @@
-from pydicom.tag import BaseTag, Tag
-import re
-from typing import Dict
+from pydicom.tag import Tag
+
 from src.shrub._dicom_dict import DicomDictionary
 from src.shrub.action_codes import ActionCode
-
-"""REG MODES
-
-
-When the Retain Longitudinal Temporal Information With Full Dates Option is specified in addition to the Basic Application Level​
-Confidentiality Profile, any dates and times present in the Attributes shall be retained, as described in Table E.1-1. The Attribute​
-Longitudinal Temporal Information Modified (0028,0303) shall be added to the Data Set with a Value of "UNMODIFIED".
-
-
-"""
-
 
 MODE_NAMES = {
     "retain_safe_private_option": "rtn_safe_priv",
@@ -71,7 +59,7 @@ class StandardTag:
         return self.action
 
     def apply(self, dataset):
-        return self.action.apply(dataset,self.tag,self.vr)
+        return self.action.apply(dataset, self.tag, self.vr)
 
 
 class WildcardTag(StandardTag):
@@ -115,7 +103,7 @@ class TagList:
     def __init__(self, modes: list=[]):
         self.enabled_modes = [MODE_NAMES[mode] for mode in modes]
 
-        # guard statement for incompatable modes
+        # guard statement for incompatible modes
         if (
             "rtn_long_full_dates" in self.enabled_modes
             and "rtn_long_modif_dates" in self.enabled_modes
@@ -150,17 +138,9 @@ class TagList:
         for tag in self.all_tags:
             all_actions.add(tag.get_action().as_str())
         return all_actions
-    
+
     def get_highest_order_action(self, actions: list) -> list:
-        """Return the highest ordered action given multiple
-        
-           the only mode disagreement that ever actually
-           occurs is Retain Device Identity (K) vs. Retain Longitudinal Temporal
-           Information With Modified Dates (C)
-
-        """
-
-
+        """Return the highest ordered action. Only K (keep) and C (clean) ever conflict, and C wins."""
         if "C" in actions:
             return ["C"]
 

@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Run pytest inside the shrub-dev container, with the repo bind-mounted
-# at /shrub.
-#
-# Arguments are passed straight to pytest; with none, runs all of tests/.
-#   ./utils/test.sh
-#   ./utils/test.sh tests/test_data_invariants.py
-#   ./utils/test.sh tests/test_action_codes.py::TestActionCodes::<name> -v
+# Run pytest in the shrub-dev container. Arguments go to pytest, for example:
+#   ./utils/test.sh tests/test_action_codes.py::test_remove -v
 set -euo pipefail
 
 IMAGE=localhost/shrub-dev

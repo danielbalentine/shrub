@@ -1,50 +1,13 @@
 #!/usr/bin/env python
-# Encoding required to deal with 'micro' character
-
 """
-Create the _dicom_dict.py DICOM dictionary file from the Standard.
+Generate _dicom_dict.py from PS3.6 (data elements) and PS3.7 (command fields).
 
-Reformat The DICOM dictionary PS3.6 and PS3.7 docbook xml files (from e.g.
-standard docs) to Python syntax.
+DicomDictionary: Tag (int, 0xggggeeee): (VR, VM, Name, Retired, Keyword)
+RepeatersDictionary: the same for repeating groups, keyed by string, e.g. "50xx0022"
 
-DicomDictionary
----------------
-Write the main DICOM dictionary elements as a python dict called
-`main_attributes` with format:
-    Tag: ('VR', 'VM', "Name", 'is_retired', 'Keyword')
-
-Where:
-    * Tag is a 32-bit representation of the group, element as 0xggggeeee
-        (e.g. 0x00181600)
-    * VR is the Value Representation (e.g. 'OB' or 'OB or UI' or 'NONE')
-    * VM is the Value Multiplicity (e.g. '1' or '2-2n' or '3-n' or '1-32')
-    * Name is the DICOM Element Name (or Message Field for Command Elements)
-        (e.g. 'Tomo Time' or 'Retired-blank' or 'Time Source')
-    * is_retired is '' if not retired, 'Retired' otherwise (e.g. '' or
-        'Retired')
-    * Keyword is the DICOM Keyword (e.g. 'TomoTime' or 'TimeSource')
-
-The results are sorted in ascending order of the Tag.
-
-RepeatersDictionary
--------------------
-Also write the repeating groups or elements (e.g. group "50xx") as a python
-dict called `mask_attributes` as masks that can be tested later for tag lookups
-that didn't work using format:
-    'Tag': ('VR', 'VM', "Name", 'is_retired', 'Keyword')
-
-Where:
-    * Tag is a string representation of the element (e.g. '002031xx' or
-    '50xx0022')
-
-The results are sorted in ascending order of the Tag.
-
-
-Based on Rickard Holmberg's docbook_to_dict2013.py.
-Further adapted from pydicoms generate_dicom_dict.py
+Adapted from pydicom's generate_dicom_dict.py, based on Rickard Holmberg's docbook_to_dict2013.py.
 """
 
-import argparse
 import importlib.util
 import itertools
 import os
@@ -64,10 +27,7 @@ BR = "{http://docbook.org/ns/docbook}"
 
 
 def shrub_dicom_version():
-    """Return `__dicom_version__` from src/shrub/_version.py.
-
-    Loaded by file path because this script runs standalone from utils/,
-    where `src.shrub` isn't importable."""
+    """Return `__dicom_version__`, loaded by file path since `src.shrub` isn't importable here."""
     spec = importlib.util.spec_from_file_location("_shrub_version", SHRUB_VERSION_FILENAME)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -75,19 +35,7 @@ def shrub_dicom_version():
 
 
 def write_dict(fp, dict_name, attributes, tag_is_string):
-    """Write the `dict_name` dict to file `fp`.
-
-    Parameters
-    ----------
-    fp : file
-        The file to write the dict to.
-    dict_name : str
-        The name of the dict variable.
-    attributes : list of str
-        List of attributes of the dict entries.
-    tag_is_string : bool
-        If the tag is a string (as it is for the RepeatersDictionary)
-    """
+    """Write `attributes` to `fp` as a dict named `dict_name`. RepeatersDictionary has string tags."""
     tag_content = '("{VR}", "{VM}", "{Name}", "{Retired}", "{Keyword}")'
     if tag_is_string:
         entry_format = f'"{{Tag}}": {tag_content}'
@@ -100,86 +48,30 @@ def write_dict(fp, dict_name, attributes, tag_is_string):
 
 
 def parse_header(header_row):
-    """Parses the table's thead/tr row, header_row, for the column
-    headers
-
-    The header_row should be <thead><tr>...</tr></thead>
-    Which leaves the following:
-        <th><para><emphasis>Header 1</emphasis></para></th>
-        <th><para><emphasis>Header 2</emphasis></para></th>
-        etc...
-    Note that for the part06 tables the last col header
-    (Retired) is:
-        <th><para/></th>
-
-    Parameters
-    ----------
-    header_row
-        The XML for the header row of the table
-
-    Returns
-    -------
-    field_names : list of str
-        A list of the field header names used in the table
-    """
+    """Return the column names from a table's header row."""
     field_names = []
     for x in header_row.iter(f"{BR}th"):
-        # If there is an emphasis tag under the para tag then its
-        #   text is the column header
         if x.find(f"{BR}para").find(f"{BR}emphasis") is not None:  # noqa
             col_label = x.find(f"{BR}para").find(f"{BR}emphasis").text  # noqa
             field_names.append(col_label)
 
-        # If there isn't an emphasis tag under the para tag then it
-        #   must be the Retired header
-        else:
+        else:  # the Retired column has an empty header
             field_names.append("Retired")
 
     return field_names
 
 
 def parse_row(field_names, row):
-    """Parses the table's tbody tr row, row, for the Element data.
-
-    The row should be <tbody><tr>...</tr></tbody>
-    Which leaves the following:
-        <td><para>Value 1</para></td>
-        <td><para>Value 2</para></td>
-        etc...
-    Some rows are
-        <td><para><emphasis>Value 1</emphasis></para></td>
-        <td><para><emphasis>Value 2</emphasis></para></td>
-        etc...
-    There are also some without text values
-        <td><para/></td>
-        <td><para><emphasis/></para></td>
-
-    Parameters
-    ----------
-    field_names : list of str
-        The field header names
-    row
-        The XML for the row to parse
-
-    Returns
-    -------
-    dict
-        {header1 : val1, header2 : val2, ...} representing the
-        information for the row.
-    """
+    """Return one table row as {column name: cell text}. Cells may wrap text in <emphasis>."""
     cell_values = []
     for cell in row.iter(f"{BR}para"):
-        # If we have an emphasis tag under the para tag
         value = cell.find(f"{BR}emphasis")
         if value is not None:
-            # If there is a text value add it, otherwise add ""
             if value.text is not None:
-                # 200b is a zero width space
                 cell_values.append(value.text.strip().replace("\u200b", ""))
             else:
                 cell_values.append("")
 
-        # Otherwise just grab the para tag text
         else:
             if cell.text is not None:
                 cell_values.append(cell.text.strip().replace("\u200b", ""))
@@ -190,83 +82,34 @@ def parse_row(field_names, row):
 
 
 def parse_docbook_table(book_root, caption):
-    """Parses the XML `book_root` for the table with `caption`.
-
-    Parameters
-    ----------
-    book_root
-        The XML book root
-    caption : str
-        The caption of the table to parse
-
-    Returns
-    -------
-    row_attrs : list of dict
-        A list of the Element dicts generated by parsing the table.
-    """
+    """Return the rows of the table with `caption` as dicts."""
     for table in book_root.iter(f"{BR}table"):
-        # Find the table in book_root with caption
         if table.find(f"{BR}caption").text == caption:
-            # Get the column headers
             element = table.find(f"{BR}thead").find(f"{BR}tr")
             field_names = parse_header(element)
 
-            # Get all the Element data from the table
             return [
                 parse_row(field_names, row)
                 for row in table.find(f"{BR}tbody").iter(f"{BR}tr")
             ]
 
 
-def setup_argparse():
-    parser = argparse.ArgumentParser(
-        description=(
-            "Generate a new _dicom_dict.py file from Parts 6 and 7 of the "
-            "DICOM Standard"
-        ),
-        usage="generate_dicom_dict.py [options]",
-    )
-
-    opts = parser.add_argument_group("Options")
-    opts.add_argument(
-        "--local",
-        help=(
-            "The path to the directory containing the XML files (used instead "
-            "of downloading them)"
-        ),
-        type=str,
-    )
-
-    return parser.parse_args()
-
-
 if __name__ == "__main__":
-    args = setup_argparse()
-    USE_DOWNLOAD = True
-    if args.local:
-        USE_DOWNLOAD = False
-
     attrs = []
 
-    if not USE_DOWNLOAD:
-        local_dir = Path(args.local)
-        part_06 = (local_dir / "part06.xml").resolve(strict=True)
-        part_07 = (local_dir / "part07.xml").resolve(strict=True)
-    else:
-        url = "https://dicom.nema.org/medical/dicom/current/source/docbook"
-        url_06 = f"{url}/part06/part06.xml"
-        url_07 = f"{url}/part07/part07.xml"
-        print(f"Downloading '{url_06}'")
-        part_06 = urllib2.urlopen(url_06)
-        print(f"Downloading '{url_07}'")
-        part_07 = urllib2.urlopen(url_07)
-        print("Downloads complete, processing...")
+    url = "https://dicom.nema.org/medical/dicom/current/source/docbook"
+    url_06 = f"{url}/part06/part06.xml"
+    url_07 = f"{url}/part07/part07.xml"
+    print(f"Downloading '{url_06}'")
+    part_06 = urllib2.urlopen(url_06)
+    print(f"Downloading '{url_07}'")
+    part_07 = urllib2.urlopen(url_07)
+    print("Downloads complete, processing...")
 
     # The public and repeating group elements - Part 6
     tree = ET.parse(part_06)
     root = tree.getroot()
 
-    # Check the version is up to date
     dcm_version = root.find(f"{BR}subtitle")
     dcm_version = dcm_version.text.split()[2]
     lib_version = shrub_dicom_version()
@@ -297,7 +140,6 @@ if __name__ == "__main__":
     attrs += command_attrs
     attrs += retired_command_attrs
 
-    # Create the dictionary
     attrs = sorted(attrs, key=lambda x: x["Tag"])
 
     main_attributes = []
@@ -311,8 +153,6 @@ if __name__ == "__main__":
             attr["VR"] = "NONE"
 
         # e.g. (0018,1153), (0018,8150) and (0018,8151)
-        # SyntaxError without encoding statement
-        # replace micro symbol
         attr["Name"] = attr["Name"].replace("µ", "u")
 
         # Retired placeholder elements that won't be used - note 3 in Part 6 of PS3.6
