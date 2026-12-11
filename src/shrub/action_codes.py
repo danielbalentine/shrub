@@ -4,7 +4,6 @@ from src.shrub.vr_values import VR_DUMMY_VALUES, VR_EMPTY_VALUES
 
 SQ = "SQ"
 
-
 class ActionCode:
     def __init__(self, code_str: str):
         self.raw = code_str
@@ -41,10 +40,10 @@ class ActionCode:
         dataset[tag].value = VR_DUMMY_VALUES.get(vr)
 
     def _dummy_items(self, sequence):
-        # TODO (decided 2026-12-03, ENTRY_POINT.md): private elements must
-        # not get dummy values. Inside a D (dummy) Sequence they follow the
-        # normal private rules (safe kept, the rest removed, creator rule). Today
-        # this gives them, and their Private Creators, dummy values.
+        # TODO (decided 2026-12-11, ENTRY_POINT.md): inside a D (dummy)
+        # Sequence, remove every private element and every Private Creator,
+        # at every depth, safe-listed or not, and record each as X (remove).
+        # Today this gives them dummy values.
         # TODO (parked, ENTRY_POINT.md): VRs with no dummy value yet, such
         # as UI and the numeric VRs, get None, an empty value rather than a
         # non-zero length D (dummy) value.
