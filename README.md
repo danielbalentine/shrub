@@ -1,6 +1,6 @@
-<p align="center"><img src="shrub.png" alt="shrub logo" width="100"></p>
-
 # shrub
+
+<img src="assets/logo.png" alt="shrub logo" height="88">
  
 **shrub** is a best-effort DICOM de-identification tool implementing the
 **Basic Application Level Confidentiality Profile** defined in DICOM
@@ -31,6 +31,36 @@ For each processed DICOM file, shrub:
   preamble, so identity can't leak through unmodified headers.
 - Removes any unrecognized **Group 0004** (DICOMDIR) elements from
   non-DICOMDIR files.
+## How Sequences are handled
+
+PS3.15 says that for a Sequence, "the action is applicable to the Sequence
+and all of its contents" (text after Table E.1-1a). An action that changes
+a Sequence therefore decides what happens to everything inside it. Keeping
+a Sequence works the other way: it "requires recursively applying the
+Profile rules to each Data Set in each Item of the Sequence", so each
+element inside gets its own lookup.
+
+| Sequence action | What happens to its contents | Source |
+|---|---|---|
+| X (remove) | The Sequence and everything in it are deleted. | Standard |
+| Z (empty) | The Sequence is replaced with one that has no Items, so its contents are gone. | Standard |
+| D (dummy) | Every public element inside, at every depth, gets a dummy value. Every private element inside is removed, including Private Creators. No element inside gets its own lookup. | shrub's reading. The Standard doesn't say what D means for a Sequence's contents. |
+| K (keep), C (clean), or not in Table E.1-1 | shrub recurses into each Item, and each element inside gets its own Table E.1-1 lookup. | Standard for K and C. shrub's choice for Sequences outside the table. |
+
+### Conditional codes resolve to the first action
+
+Some rows in Table E.1-1 have a conditional code. X/Z/D, for example, means
+"X unless Z or D is required to maintain IOD conformance (Type 3 versus
+Type 2 versus Type 1)". Choosing correctly needs the attribute's Type in
+the file's IOD, from PS3.3, and shrub doesn't look that up yet. shrub takes
+the first action in the chain, which is always the most protective one.
+
+For example, Institution Code Sequence (0008,0082) has X/Z/D in the Basic
+Profile. shrub resolves it to X (remove), so the Sequence and everything in
+it are deleted. If the file's IOD requires that Sequence, a strict
+validator may reject the output, but none of its contents are left behind.
+See FEATURES.md section 2.7 for how an IOD-aware resolver would work.
+
 ## Supported Options
  
 Options are applied on top of the Basic Profile to control how much

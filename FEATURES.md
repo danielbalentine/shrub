@@ -116,11 +116,53 @@ The legend is PS3.15 Table E.1-1a, repeated in PS3.2 Table N.11-6.
 - **Notes**: "Internally consistent within a set of Instances." See section 4.
 
 ### 2.7 Conditional codes (Z/D, X/Z, X/D, X/Z/D, X/Z/U*)
-- **Standard**: PS3.15 Table E.1-1a
+- **Standard**: PS3.15 Table E.1-1a; PS3.5 §7.4 (Types); PS3.4 Table B.5-1; PS3.3 Annex A and Annex C
 - **Label**: normative
 - **Status**: data only
-- **Code**: parsed at `src/shrub/action_codes.py:9-11`; `apply` always uses `chain[0]` (`src/shrub/action_codes.py:22-24`)
-- **Notes**: Which branch applies depends on the attribute's Type (1, 2 or 3) in the IOD of the instance being processed. Shrub doesn't know attribute Types per IOD yet. Always taking the first branch gives the most aggressive action (X or Z), which can produce a non-conformant IOD when the attribute is Type 1 or 2. `X/Z/U*` also covers UIDs inside the sequence. `requires_uid_check` is parsed (`action_codes.py:9`) but nothing uses it yet.
+- **Code**: parsed at `src/shrub/action_codes.py:9-12`; `apply` always uses `chain[0]` (`src/shrub/action_codes.py:24-32`)
+- **Notes**: `X/Z/U*` also covers UIDs inside the sequence. `requires_uid_check` is parsed (`action_codes.py:11`) but nothing uses it yet.
+
+#### What a conditional code means
+
+Table E.1-1a defines each conditional code by IOD conformance. For example, X/Z/D is "X unless Z or D is required to maintain IOD conformance (Type 3 versus Type 2 versus Type 1)". This quote is from the 2026e text; the 2026d text is not yet checked. The chain runs from most to least protective, and the de-identifier takes the first action that keeps the object valid.
+
+The attribute's Type decides which action that is. PS3.5 §7.4 (2026d) defines the Types:
+
+| Type | PS3.5 2026d | Action it allows |
+|---|---|---|
+| 1 | "shall be included and are mandatory"; "Absence of a valid Value in a Type 1 Data Element is a protocol violation." | D (dummy) |
+| 2 | "shall be included and are mandatory", but "if a Value for a Type 2 Data Element is unknown it can be encoded with zero Value Length and no Value." | Z (empty) |
+| 3 | "optional"; "Absence of a Type 3 Data Element from a Data Set does not convey any significance and is not a protocol violation." | X (remove) |
+| 1C, 2C | Same as Type 1 or Type 2 "under certain specified conditions." | Depends on the condition |
+
+In the 2026d Table E.1-1, 50 rows have a conditional code: X/D 23, X/Z 11, X/Z/D 8, Z/D 6, X/Z/U* 2.
+
+#### Why v0 resolves to `chain[0]`
+
+A tag has no single Type. PS3.5 §7.4 says "The Data Element Types of Attributes of Composite IODs are specified in PS3.3", and §7.4.6 says that inside a Sequence the Types are specified "for each Item present in the Sequence." The same tag can be Type 1 in one IOD and Type 3 in another. Choosing the right branch means knowing what the file is and where the tag sits in it, and Shrub doesn't track either.
+
+v0 takes the first code in the chain (ENTRY_POINT.md, 2026-12-03). X/D, X/Z, X/Z/D and X/Z/U* become X (remove), and Z/D becomes Z (empty). An active Option column still wins, so under the Retain UIDs default the two X/Z/U* Sequences are K (keep).
+
+- **It never leaks more.** `chain[0]` is the most protective action in every chain, so it removes at least as much as an IOD-aware choice would.
+- **The output can be non-conformant.** It can be missing a Type 1 or Type 2 attribute, and a strict validator or PACS may reject it. The Conformance Statement has to say so (1.4).
+- **The v0 canary test is not affected.** It checks that no PHI value survives, not that the output is conformant.
+
+#### How an IOD-aware resolver would work
+
+Four lookups, all from the 2026d text:
+
+1. **From the file to its IOD.** Read SOP Class UID (0008,0016) and look it up in PS3.4 Table B.5-1 "Standard SOP Classes". Its columns are SOP Class Name, SOP Class UID, IOD Specification (defined in PS3.3) and Specialization. For example, `CT Image Storage`, `1.2.840.10008.5.1.4.1.1.2` points to the CT Image IOD in PS3.3 §A.3.
+2. **From the IOD to its modules.** Each IOD has a module table in PS3.3 Annex A, for example Table A.3-1 "CT Image IOD Modules", with columns IE, Module, Reference and Usage. §A.1.3 defines Usage. M is "Mandatory". C is "Conditional": "Conditional Modules are Mandatory Modules if specific conditions are met." U is "User Option": "User Option Modules may or may not be supported." A U module, or a C module whose condition isn't met, may be absent, and then its Type 1 attributes don't apply.
+3. **From each module to its Types.** Each module has an attribute table in PS3.3 Annex C, for example Table C.7-1 "Patient Module Attributes", with columns Attribute Name, Tag, Type and Attribute Description. In it, Patient's Name (0010,0010) is Type 2. Nested attributes are `>` rows, and shared groups come in through "Include Table" macro rows, so a tag inside a Sequence takes its Type from that Sequence's item definition.
+4. **From the Type to an action.** Take the first action in the chain that the Type allows: X (remove) for Type 3, Z (empty) for Type 2 and D (dummy) for Type 1. A tag that no module of the IOD defines is not required, so X applies. This last rule is Shrub's reading; the Standard doesn't state it.
+
+What makes this hard:
+- **Conditions are prose.** 1C and 2C Types, and C module Usage, carry conditions such as "Required if ...". These can't be parsed mechanically. Each one needs a person to encode it, or a conservative default.
+- **Nesting.** A tag's Type depends on which Sequence item it sits in, so the resolver needs the element's path. The `_walk` path already carries this.
+- **Unknown SOP Classes.** Private SOP Classes have no row in B.5-1. The resolver would fall back to `chain[0]`.
+- **More generated data.** PS3.3 and PS3.4 would need generators and edition tracking like the existing dicts. `utils/generate_fixtures.py` already parses PS3.3 module tables, including `>` nesting and "Include Table" rows, so that part can be reused.
+
+Choosing by IOD Type is parked in ENTRY_POINT.md until the v0 canary test passes.
 
 ### 2.8 Actions apply to a whole Sequence and its contents
 - **Standard**: PS3.15 §E.1.1 (text after Table E.1-1a); §E.1.1 "the complete Sequence of Items may need to be protected"

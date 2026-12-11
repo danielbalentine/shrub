@@ -56,3 +56,35 @@ Development runs in the rootless podman image `localhost/shrub-dev` (stored in `
 - `./utils/generate_dicts.sh` runs `generate_dicom_dict.py` and then `generate_phi_dict.py` in the container. Review the regenerated dicts with `git diff`.
 - `./utils/test.sh` runs all of `tests/` in the container. It passes its arguments to pytest, for example `./utils/test.sh tests/test_data_invariants.py` or `./utils/test.sh tests/test_action_codes.py::TestActionCodes::<name> -v`.
 
+
+## Next work: the entry point (status at 2026-12-03)
+Entry point decisions and open questions are tracked in ENTRY_POINT.md:
+
+@ENTRY_POINT.md
+
+v0 scope is settled. Build the minimal path first and get the canary test passing. Everything else is parked until then (ENTRY_POINT.md, "Parked until the v0 canary test passes"). Don't pull parked items or edge cases back in while v0 is in progress. On 2026-12-03 the user stopped a question about odd-group wildcard matching with "i feel like we are descending into madness before nailing down the simple behavior".
+
+State of `src/shrub/_deidentify.py`:
+- `_walk(dataset, callback, path=())` is written and smoke-tested. Claude wrote it at the user's request, following pydicom 3.0.2 `Dataset.walk`. The callback gets `(dataset, element, path)`. `path` is a tuple of `(sequence_tag, item_index)` pairs. Returning `False` stops recursion into that element (for `D` Sequences). `None` recurses.
+- `_process` is written, at the user's request, on top of the user's modules: `TagList` (built once with the v0 Options) finds the `StandardTag`, `StandardTag.apply` applies its `ActionCode`, and `SafePrivateTag.matches` decides private tags. Use these modules as intended; don't duplicate their logic in `_deidentify.py`.
+- `_record` and the Private Creator pass in `deidentify` are still skeletons. The user is writing them. Claude reviews the code and helps with the canary test.
+- `src/shrub/__init__.py` doesn't exist yet. `tags.py` imports via `src.shrub...`, which breaks once Shrub is installed as a package.
+
+v0 behavior in brief, with details in ENTRY_POINT.md:
+- Default is Basic Profile + Retain Safe Private + Retain UIDs. Under Retain UIDs, 53 of the 55 `U` rows become `K`. UID (0040,A124) and Digital Signature UID (0400,0100) stay `U`; v0 will replace them with a per-call UID map, not yet implemented (ENTRY_POINT.md).
+- An active Option column's value wins over the Basic Profile code. Otherwise the Basic Profile code applies, and a conditional code resolves to `chain[0]`.
+- Safe private tags (Table E.3.10-1) are kept and other private tags are removed. A Private Creator is kept only if an element in its block survives, which needs a pass after the walk.
+- The report is a dict keyed by action code. Each entry holds `path`, `tag` and `keyword`, never values.
+- The canary test skips canaries on `U` rows, because Retain UIDs is on by default.
+
+Grilling rules:
+- Ask about one decision at a time. When an answer would open several follow-ups, offer to park the decision instead of asking them all.
+- Quote the Standard from the 2026d text, not from memory, and say which source each claim comes from. The local PS3.15 XML that sessions have used so far is 2026e. Say so when quoting it. The user checks sources.
+- Record every settled decision in ENTRY_POINT.md, with its date, as soon as the user makes it. Don't record your own design choices as settled.
+
+Known bugs the entry point will hit, from FEATURES.md Appendix B:
+- `_clean` and `_replace_uid` raise `NotImplementedError`.
+- `WildcardTag.action` is a plain string, not an `ActionCode` (`tags.py`, `WildcardTag.__init__`).
+- `TagList.drop_tags_with_keeps` compares an `ActionCode` to the string `"K"`, so it drops nothing. The wildcard line does work, because `WildcardTag.action` is a string.
+
+The first end-to-end check: run `tests/fixtures/basic_profile.json` (load it with `tests/fixture_io.py`) through `deidentify`, and confirm that no value in `basic_profile.canaries.json` survives, apart from the canaries on `U` rows. Scope is Table E.1-1 as written. Public tags outside the table pass through unchanged (FEATURES.md 1.3).

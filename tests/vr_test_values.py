@@ -13,10 +13,10 @@ None of these are real people, MRNs, or institutions -- just realistic
 in shape/format so length limits, character-set rules, and multi-value
 handling get exercised honestly.
 
-Scope: the same 18 VRs verified against Table E.1-1's D-action tags in
+Scope: the same 18 VRs verified against Table E.1-1's D (dummy) tags in
 vr_dummy_values.py, plus SQ and UI (the two flagged as needing special
 handling there). If tags using other VRs (e.g. the plain numeric ones)
-turn up under non-D actions, extend this file rather than assuming
+turn up under actions other than D (dummy), extend this file rather than assuming
 these 20 are exhaustive for the whole Basic Profile table.
 
 On VM (Part 5, Section 6.4): a DataElement's Value Field holds however
@@ -119,7 +119,7 @@ VR_PHI_EDGE_CASES = {
 # SQ tags need recursion, not a flat value -- this is a stand-in for one
 # nested Item's contents (tag keyword -> PHI value), for test code to wrap
 # into an actual pydicom Dataset/Sequence. Modeled on Referenced Patient
-# Sequence, one of the 5 D-action SQ tags noted in vr_dummy_values.py.
+# Sequence, one of the 5 D (dummy) SQ tags noted in vr_dummy_values.py.
 SQ_PHI_ITEM_EXAMPLE = [
     {
         "PatientName": "Doe^Jane^Marie",

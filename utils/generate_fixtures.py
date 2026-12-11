@@ -25,7 +25,7 @@ resolves "Include Table ..." rows recursively with a cycle guard.
 
   1. If a child is a Basic Profile tag, pick one. Its value is a canary.
   2. Otherwise pick any real child. It gets a realistic value, but it is
-     not a canary, because shrub may legally keep it under a D parent.
+     not a canary, because shrub may legally keep it under a D (dummy) parent.
   3. If PS3.3 gives no usable child, the item stays empty and the script
      prints a warning.
 
