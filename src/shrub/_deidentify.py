@@ -1,6 +1,7 @@
 from pydicom.dataset import Dataset
 from pydicom.tag import Tag
 
+from src.shrub._dicom_dict import DicomDictionary
 from src.shrub._phi_dict import BasicProfileTags
 from src.shrub._safe_private_dict import SafePrivateTags
 from src.shrub.action_codes import ActionCode
@@ -91,4 +92,9 @@ def _private_creator(dataset, tag):
 
 def _record(report, action, path, element):
     """Add {"path", "tag", "keyword"} for `element` to report[action], never its value."""
-    raise NotImplementedError
+    if action not in report:
+        report[action] = []
+
+    entry = DicomDictionary.get(element.tag)  # Shrub's edition, not pydicom's
+    keyword = entry[4] if entry else ""
+    report[action].append({"path": path, "tag": element.tag, "keyword": keyword})
