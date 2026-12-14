@@ -1,0 +1,39 @@
+word,reason
+BLOCH,eponym; surname
+CANON,vendor; Census surname
+CARR,eponym; common surname
+CURIE,eponym; surname
+DIXON,"eponym (Dixon fat-water technique); Census surname, 159480 people. High value for MR; user may override"
+DOPPLER,"eponym (Christian Doppler); Census surname, 252 people. High value for US; user may override"
+ERNST,eponym; surname and first name
+FARADAY,eponym; surname
+FOURIER,eponym; surname
+GAUSS,eponym (unit); surname
+GIBBS,eponym (Gibbs artifact); common surname
+GILL,eponym; common surname
+HAHN,eponym; surname
+HERTZ,eponym (unit); surname
+HITACHI,vendor; also a surname
+HOUNSFIELD,eponym (HU); surname
+LARMOR,eponym (Joseph Larmor)
+LORENTZ,eponym; surname
+MAXWELL,eponym; surname and first name
+MEIBOOM,eponym
+MORISON,eponym (Morison pouch); surname
+NYQUIST,eponym; surname
+OVERHAUSER,eponym; surname
+PHILIPS,vendor named for a family; surname
+PLANCK,eponym; surname
+PURCELL,eponym; common surname
+SIEMENS,vendor named for a person; surname. Manufacturer is kept elsewhere
+TESLA,eponym (unit); surname
+WILLIS,eponym (circle of Willis); common surname and first name
+ZEEMAN,eponym; surname
+MAY,first name or month; no imaging use
+MARK,first name or month; no imaging use
+JUNE,first name or month; no imaging use
+APRIL,first name or month; no imaging use
+AUGUST,first name or month; no imaging use
+WILL,first name or month; no imaging use
+BILL,first name or month; no imaging use
+FAITH,first name or month; no imaging use

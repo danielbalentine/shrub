@@ -9,7 +9,7 @@
 - Generators write the edition into each generated dict's docstring.
 
 ## Generated dicts
-The `_*.py` dicts in `src/shrub/` are generated. Never hand-edit them. Change the generator and regenerate.
+The dicts in the table below are generated. Never hand-edit them. Change the generator and regenerate. `_safe_words.py` is not generated; it is maintained by hand.
 
 | Script | Reads | Writes |
 |---|---|---|
